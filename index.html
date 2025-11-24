@@ -1,0 +1,2780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jhonder Tayam - Personal Portfolio</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Raleway:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            overflow-x: hidden;
+            background: #0a0a0a;
+            font-family: 'Poppins', sans-serif;
+            height: 100vh;
+            width: 100vw;
+            /* IBINALIK ANG CURSOR */
+            cursor: auto;
+            transition: background 0.5s ease;
+            color: white;
+        }
+        
+        body.light-theme {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+        
+        /* Frequency Visualizer */
+        .frequency-visualizer {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 150px;
+            height: 60px;
+            background: rgba(20, 20, 30, 0.8);
+            border: 1px solid crimson;
+            border-radius: 8px;
+            padding: 8px;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            display: none;
+        }
+        
+        .light-theme .frequency-visualizer {
+            background: rgba(240, 240, 240, 0.8);
+            border: 1px solid maroon;
+        }
+        
+        .visualizer-bars {
+            display: flex;
+            align-items: end;
+            gap: 2px;
+            height: 100%;
+            width: 100%;
+        }
+        
+        .visualizer-bar {
+            flex: 1;
+            background: linear-gradient(to top, crimson, maroon);
+            border-radius: 2px 2px 0 0;
+            min-height: 3px;
+            transition: height 0.1s ease;
+        }
+        
+        .light-theme .visualizer-bar {
+            background: linear-gradient(to top, maroon, crimson);
+        }
+        
+        /* Image Gallery Pop-up Button Styles */
+        .gallery-popup-button {
+            position: fixed;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, crimson, #8b0000);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 999;
+            box-shadow: 0 5px 15px rgba(220, 20, 60, 0.6);
+            transition: all 0.3s ease;
+            border: 3px solid #FFD700;
+            animation: galleryPulse 2s infinite, galleryBounce 2s infinite;
+            overflow: hidden;
+            bottom: 20px;
+            right: 20px;
+        }
+
+        .gallery-popup-button:hover {
+            transform: scale(1.15) rotate(5deg);
+            box-shadow: 0 8px 25px rgba(220, 20, 60, 0.8);
+        }
+
+        .gallery-popup-button:active {
+            transform: scale(0.95);
+        }
+
+        .gallery-popup-button img {
+            width: 40px;
+            height: 40px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+            transition: transform 0.3s ease;
+        }
+
+        .gallery-popup-button:hover img {
+            transform: scale(1.2) rotate(-5deg);
+        }
+
+        /* Animation for the gallery button */
+        @keyframes galleryPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(220, 20, 60, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 15px rgba(220, 20, 60, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(220, 20, 60, 0);
+            }
+        }
+
+        @keyframes galleryBounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-8px);
+            }
+        }
+
+        /* Gallery Modal Styles */
+        .gallery-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2001;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .gallery-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .gallery-content {
+            background: linear-gradient(135deg, #8b0000, #600000);
+            border: 4px solid #FFD700;
+            border-radius: 20px;
+            padding: 0;
+            width: 95%;
+            max-width: 1200px;
+            max-height: 90vh;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+            position: relative;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .gallery-modal.active .gallery-content {
+            transform: scale(1);
+        }
+
+        .gallery-header {
+            background: linear-gradient(90deg, crimson, #8b0000);
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid #FFD700;
+        }
+
+        .gallery-title {
+            font-size: 1.8rem;
+            color: #FFD700;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .close-gallery-btn {
+            background: #8b0000;
+            color: white;
+            border: 2px solid #FFD700;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .close-gallery-btn:hover {
+            background: crimson;
+            transform: rotate(90deg) scale(1.1);
+        }
+
+        .gallery-body {
+            padding: 20px;
+            height: calc(100% - 70px);
+            /* ADDED SCROLLING FOR MOBILE */
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch; /* Smooth scrolling for iOS */
+        }
+
+        /* Image Gallery Grid */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 10px;
+        }
+
+        .gallery-item {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+            aspect-ratio: 1;
+            background: #1a1a1a;
+            /* ADDED FOR BETTER TOUCH INTERACTION */
+            cursor: pointer;
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(220, 20, 60, 0.4);
+        }
+
+        .gallery-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+            /* ADDED FOR BETTER TOUCH INTERACTION */
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        .gallery-item:hover .gallery-img {
+            transform: scale(1.1);
+        }
+
+        .gallery-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+            padding: 15px;
+            color: white;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+        }
+
+        .gallery-item:hover .gallery-overlay {
+            transform: translateY(0);
+        }
+
+        .gallery-item-title {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+            font-family: 'Montserrat', sans-serif;
+            color: #FFD700;
+        }
+
+        .gallery-item-description {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        /* Aesthetic Toggle Sign */
+        .toggle-sign {
+            position: fixed;
+            top: 20px;
+            right: 70px;
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            animation: pulse 2s infinite, bounce 2s infinite;
+        }
+        
+        .toggle-text {
+            color: crimson;
+            font-size: 0.9rem;
+            margin-right: 8px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 500;
+            text-shadow: 0 0 10px rgba(220, 20, 60, 0.5);
+        }
+        
+        .toggle-arrow {
+            color: crimson;
+            font-size: 1.2rem;
+            animation: point 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(-5px); }
+        }
+        
+        @keyframes point {
+            0% { transform: translateX(0); }
+            50% { transform: translateX(3px); }
+            100% { transform: translateX(0); }
+        }
+        
+        /* Burger Menu Styles - ORIGINAL DESIGN */
+        .burger-menu {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        
+        .burger-icon {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            cursor: pointer;
+            padding: 5px;
+            background: rgba(220, 20, 60, 0.3);
+            border-radius: 4px;
+            border: 1px solid crimson;
+            transition: all 0.3s ease;
+        }
+        
+        .light-theme .burger-icon {
+            background: rgba(128, 0, 0, 0.2);
+            border: 1px solid maroon;
+        }
+        
+        .burger-icon:hover {
+            background: rgba(220, 20, 60, 0.5);
+            transform: scale(1.1);
+        }
+        
+        .light-theme .burger-icon:hover {
+            background: rgba(128, 0, 0, 0.4);
+        }
+        
+        .burger-line {
+            width: 100%;
+            height: 3px;
+            background: white;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+        
+        .light-theme .burger-line {
+            background: #333;
+        }
+        
+        .burger-icon.active .burger-line:nth-child(1) {
+            transform: rotate(45deg) translate(6px, 6px);
+        }
+        
+        .burger-icon.active .burger-line:nth-child(2) {
+            opacity: 0;
+        }
+        
+        .burger-icon.active .burger-line:nth-child(3) {
+            transform: rotate(-45deg) translate(6px, -6px);
+        }
+        
+        .menu-content {
+            position: absolute;
+            top: 40px;
+            right: 0;
+            background: rgba(20, 20, 30, 0.95);
+            border: 1px solid crimson;
+            border-radius: 8px;
+            padding: 15px;
+            min-width: 280px;
+            max-height: 80vh;
+            overflow-y: auto;
+            opacity: 0;
+            transform: translateY(-10px);
+            visibility: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .light-theme .menu-content {
+            background: rgba(240, 240, 240, 0.95);
+            border: 1px solid maroon;
+        }
+        
+        .menu-content.active {
+            opacity: 1;
+            transform: translateY(0);
+            visibility: visible;
+        }
+        
+        .menu-item {
+            margin: 10px 0;
+        }
+        
+        .menu-btn {
+            width: 100%;
+            background: rgba(220, 20, 60, 0.3);
+            color: white;
+            border: 1px solid crimson;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+            font-family: 'Raleway', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .light-theme .menu-btn {
+            background: rgba(128, 0, 0, 0.2);
+            color: #333;
+            border: 1px solid maroon;
+        }
+        
+        .menu-btn:hover {
+            background: rgba(220, 20, 60, 0.5);
+            transform: translateX(-2px);
+        }
+        
+        .light-theme .menu-btn:hover {
+            background: rgba(128, 0, 0, 0.4);
+        }
+        
+        .menu-title {
+            color: white;
+            font-size: 0.8rem;
+            margin-bottom: 8px;
+            text-align: center;
+            opacity: 0.7;
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        .light-theme .menu-title {
+            color: #333;
+        }
+        
+        /* Visitor History Modal */
+        .visitor-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .visitor-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .visitor-content {
+            background: rgba(30, 30, 40, 0.95);
+            border: 2px solid crimson;
+            border-radius: 15px;
+            padding: 25px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        
+        .visitor-modal.active .visitor-content {
+            transform: scale(1);
+        }
+        
+        .light-theme .visitor-content {
+            background: rgba(240, 240, 240, 0.95);
+            border: 2px solid maroon;
+        }
+        
+        .visitor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(220, 20, 60, 0.3);
+        }
+        
+        .visitor-title {
+            font-size: 1.5rem;
+            color: crimson;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+        }
+        
+        .light-theme .visitor-title {
+            color: maroon;
+        }
+        
+        .close-btn {
+            background: rgba(220, 20, 60, 0.3);
+            color: white;
+            border: 1px solid crimson;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+        
+        .light-theme .close-btn {
+            background: rgba(128, 0, 0, 0.2);
+            color: #333;
+            border: 1px solid maroon;
+        }
+        
+        .close-btn:hover {
+            background: rgba(220, 20, 60, 0.5);
+            transform: rotate(90deg);
+        }
+        
+        .visitor-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: rgba(220, 20, 60, 0.1);
+            border: 1px solid rgba(220, 20, 60, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .light-theme .stat-card {
+            background: rgba(128, 0, 0, 0.1);
+            border: 1px solid rgba(128, 0, 0, 0.3);
+        }
+        
+        .stat-number {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: crimson;
+            margin-bottom: 5px;
+        }
+        
+        .light-theme .stat-number {
+            color: maroon;
+        }
+        
+        .stat-label {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+        
+        .visitor-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .visitor-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(220, 20, 60, 0.2);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .light-theme .visitor-item {
+            background: rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(128, 0, 0, 0.2);
+        }
+        
+        .visitor-item:hover {
+            transform: translateX(5px);
+            border-color: crimson;
+        }
+        
+        .visitor-info {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .visitor-details h4 {
+            color: crimson;
+            margin-bottom: 5px;
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        .light-theme .visitor-details h4 {
+            color: maroon;
+        }
+        
+        .visitor-details p {
+            font-size: 0.85rem;
+            opacity: 0.8;
+            margin-bottom: 3px;
+        }
+        
+        .visitor-distance {
+            text-align: right;
+        }
+        
+        .distance-badge {
+            background: crimson;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        
+        .light-theme .distance-badge {
+            background: maroon;
+        }
+        
+        .no-visitors {
+            text-align: center;
+            padding: 40px;
+            opacity: 0.7;
+        }
+        
+        /* Music Player Styles - FIXED */
+        .music-player {
+            margin-top: 15px;
+            border-top: 1px solid rgba(220, 20, 60, 0.3);
+            padding-top: 15px;
+        }
+        
+        .music-title {
+            color: white;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            text-align: center;
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        .light-theme .music-title {
+            color: #333;
+        }
+        
+        .song-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 250px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        
+        .song-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .song-list::-webkit-scrollbar-track {
+            background: rgba(220, 20, 60, 0.1);
+            border-radius: 3px;
+        }
+        
+        .song-list::-webkit-scrollbar-thumb {
+            background: crimson;
+            border-radius: 3px;
+        }
+        
+        .song-btn {
+            background: rgba(220, 20, 60, 0.2);
+            color: white;
+            border: 1px solid crimson;
+            padding: 10px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.85rem;
+            text-align: left;
+            font-family: 'Raleway', sans-serif;
+            white-space: normal;
+            word-wrap: break-word;
+            line-height: 1.3;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .light-theme .song-btn {
+            background: rgba(128, 0, 0, 0.1);
+            color: #333;
+            border: 1px solid maroon;
+        }
+        
+        .song-btn:hover {
+            background: rgba(220, 20, 60, 0.4);
+        }
+        
+        .song-btn.playing {
+            background: rgba(220, 20, 60, 0.6);
+            font-weight: 500;
+        }
+        
+        .audio-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 15px;
+            gap: 8px;
+        }
+        
+        .volume-slider {
+            width: 60%;
+            accent-color: crimson;
+        }
+        
+        .light-theme .volume-slider {
+            accent-color: maroon;
+        }
+
+        .music-controls {
+            display: flex;
+            gap: 5px;
+        }
+
+        .music-control-btn {
+            background: rgba(220, 20, 60, 0.3);
+            color: white;
+            border: 1px solid crimson;
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .light-theme .music-control-btn {
+            background: rgba(128, 0, 0, 0.2);
+            color: #333;
+            border: 1px solid maroon;
+        }
+        
+        .music-control-btn:hover {
+            background: rgba(220, 20, 60, 0.5);
+        }
+
+        /* Pause/Resume Button Animation */
+        .pause-resume-btn {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pause-resume-btn .icon {
+            transition: transform 0.3s ease;
+        }
+
+        .pause-resume-btn.paused .icon {
+            transform: scale(0.8);
+        }
+
+        .pause-resume-btn.resumed .icon {
+            transform: scale(1.1);
+        }
+
+        .pause-resume-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.3s ease, height 0.3s ease;
+        }
+
+        .pause-resume-btn:active::after {
+            width: 100px;
+            height: 100px;
+        }
+
+        /* Website Content Styles */
+        .content {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            padding: 80px 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header Section */
+        .header {
+            text-align: center;
+            padding: 100px 0 50px;
+        }
+
+        .profile-img {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            border: 3px solid crimson;
+            background: linear-gradient(45deg, crimson, maroon);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .profile-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .light-theme .profile-img {
+            border: 3px solid maroon;
+        }
+
+        .name {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, crimson, maroon);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+        }
+
+        .title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            opacity: 0.8;
+            font-family: 'Raleway', sans-serif;
+        }
+
+        .social-links {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .social-link {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(220, 20, 60, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-decoration: none;
+            transition: all 0.3s;
+            border: 1px solid crimson;
+            font-family: 'Raleway', sans-serif;
+        }
+
+        .light-theme .social-link {
+            background: rgba(128, 0, 0, 0.1);
+            border: 1px solid maroon;
+            color: #333;
+        }
+
+        .social-link:hover {
+            background: rgba(220, 20, 60, 0.5);
+            transform: translateY(-3px);
+        }
+
+        /* Sections */
+        .section {
+            padding: 80px 0;
+            border-bottom: 1px solid rgba(220, 20, 60, 0.2);
+        }
+
+        .light-theme .section {
+            border-bottom: 1px solid rgba(128, 0, 0, 0.2);
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            text-align: center;
+            margin-bottom: 50px;
+            color: crimson;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+        }
+
+        .light-theme .section-title {
+            color: maroon;
+        }
+
+        /* Card Box Styles */
+        .card-box {
+            background: rgba(30, 30, 40, 0.6);
+            border-radius: 10px;
+            padding: 30px;
+            border: 1px solid rgba(220, 20, 60, 0.3);
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            margin-bottom: 30px;
+            font-family: 'Raleway', sans-serif;
+        }
+
+        .light-theme .card-box {
+            background: rgba(240, 240, 240, 0.8);
+            border: 1px solid rgba(128, 0, 0, 0.3);
+        }
+
+        .card-box:hover {
+            transform: translateY(-5px);
+            border-color: crimson;
+            box-shadow: 0 10px 20px rgba(220, 20, 60, 0.2);
+        }
+
+        .light-theme .card-box:hover {
+            border-color: maroon;
+            box-shadow: 0 10px 20px rgba(128, 0, 0, 0.2);
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: crimson;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+        }
+
+        .light-theme .card-title {
+            color: maroon;
+        }
+
+        .card-content {
+            line-height: 1.6;
+            opacity: 0.9;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .info-label {
+            font-weight: 600;
+            margin-right: 10px;
+            min-width: 100px;
+            color: crimson;
+        }
+
+        .light-theme .info-label {
+            color: maroon;
+        }
+
+        .info-value {
+            opacity: 0.9;
+        }
+
+        .favorites-list {
+            list-style-type: none;
+            padding-left: 0;
+        }
+
+        .favorites-list li {
+            margin-bottom: 8px;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .favorites-list li:before {
+            content: "•";
+            color: crimson;
+            position: absolute;
+            left: 0;
+        }
+
+        .light-theme .favorites-list li:before {
+            color: maroon;
+        }
+
+        /* About Section */
+        .about-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 50px;
+            align-items: center;
+        }
+
+        .about-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            opacity: 0.9;
+            font-family: 'Raleway', sans-serif;
+        }
+
+        .skills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .skill {
+            background: rgba(220, 20, 60, 0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid crimson;
+            font-size: 0.9rem;
+            font-family: 'Raleway', sans-serif;
+        }
+
+        .light-theme .skill {
+            background: rgba(128, 0, 0, 0.1);
+            border: 1px solid maroon;
+        }
+
+        /* Projects Section */
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .project-card {
+            background: rgba(30, 30, 40, 0.6);
+            border-radius: 10px;
+            padding: 30px;
+            border: 1px solid rgba(220, 20, 60, 0.3);
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            font-family: 'Raleway', sans-serif;
+        }
+
+        .light-theme .project-card {
+            background: rgba(240, 240, 240, 0.8);
+            border: 1px solid rgba(128, 0, 0, 0.3);
+        }
+
+        .project-card:hover {
+            transform: translateY(-5px);
+            border-color: crimson;
+        }
+
+        .project-title {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: crimson;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+        }
+
+        .light-theme .project-title {
+            color: maroon;
+        }
+
+        .project-description {
+            opacity: 0.8;
+            line-height: 1.5;
+        }
+
+        /* Contact Section */
+        .contact-content {
+            text-align: center;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .contact-form {
+            display: grid;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .form-input {
+            padding: 15px;
+            border: 1px solid rgba(220, 20, 60, 0.3);
+            border-radius: 5px;
+            background: rgba(30, 30, 40, 0.6);
+            color: white;
+            font-size: 1rem;
+            backdrop-filter: blur(10px);
+            font-family: 'Raleway', sans-serif;
+        }
+
+        .light-theme .form-input {
+            background: rgba(240, 240, 240, 0.8);
+            color: #333;
+            border: 1px solid rgba(128, 0, 0, 0.3);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: crimson;
+        }
+
+        .submit-btn {
+            background: linear-gradient(90deg, crimson, maroon);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 500;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(220, 20, 60, 0.4);
+        }
+
+        /* Location Map Section */
+        .location-section {
+            padding: 80px 0;
+            border-bottom: 1px solid rgba(220, 20, 60, 0.2);
+        }
+
+        .light-theme .location-section {
+            border-bottom: 1px solid rgba(128, 0, 0, 0.2);
+        }
+
+        .location-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .location-card {
+            background: rgba(30, 30, 40, 0.6);
+            border-radius: 10px;
+            padding: 25px;
+            border: 1px solid rgba(220, 20, 60, 0.3);
+            backdrop-filter: blur(10px);
+            font-family: 'Raleway', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .light-theme .location-card {
+            background: rgba(240, 240, 240, 0.8);
+            border: 1px solid rgba(128, 0, 0, 0.3);
+        }
+
+        .location-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(220, 20, 60, 0.3);
+        }
+
+        .location-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: crimson;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+        }
+
+        .light-theme .location-title {
+            color: maroon;
+        }
+
+        .location-details {
+            line-height: 1.6;
+        }
+
+        .distance-info {
+            font-size: 1.1rem;
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(220, 20, 60, 0.1);
+            border-radius: 5px;
+            border-left: 3px solid crimson;
+            transition: all 0.3s ease;
+        }
+
+        .light-theme .distance-info {
+            background: rgba(128, 0, 0, 0.1);
+            border-left: 3px solid maroon;
+        }
+
+        .distance-info.updating {
+            animation: pulseDistance 1.5s infinite;
+        }
+
+        @keyframes pulseDistance {
+            0%, 100% { background: rgba(220, 20, 60, 0.1); }
+            50% { background: rgba(220, 20, 60, 0.3); }
+        }
+
+        .map-container {
+            height: 400px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid rgba(220, 20, 60, 0.3);
+            margin-top: 20px;
+            position: relative;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.8s ease;
+        }
+
+        .map-container.loaded {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .light-theme .map-container {
+            border: 2px solid rgba(128, 0, 0, 0.3);
+        }
+
+        .map-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, rgba(220, 20, 60, 0.1), rgba(128, 0, 0, 0.1));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+
+        .map-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(220, 20, 60, 0.3);
+            border-top: 3px solid crimson;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Custom Map Styles */
+        .leaflet-container {
+            background: #1a1a1a !important;
+            font-family: 'Raleway', sans-serif;
+        }
+
+        .light-theme .leaflet-container {
+            background: #f8f8f8 !important;
+        }
+
+        /* Custom Map Marker Animations */
+        .pulse-marker {
+            background: crimson;
+            border-radius: 50%;
+            border: 3px solid white;
+            animation: pulseMarker 2s infinite;
+            box-shadow: 0 0 0 rgba(220, 20, 60, 0.4);
+        }
+
+        @keyframes pulseMarker {
+            0% {
+                box-shadow: 0 0 0 0 rgba(220, 20, 60, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 15px rgba(220, 20, 60, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(220, 20, 60, 0);
+            }
+        }
+
+        .visitor-pulse-marker {
+            background: #4CAF50;
+            border-radius: 50%;
+            border: 3px solid white;
+            animation: visitorPulse 2s infinite;
+            box-shadow: 0 0 0 rgba(76, 175, 80, 0.4);
+        }
+
+        @keyframes visitorPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 15px rgba(76, 175, 80, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
+            }
+        }
+
+        /* Connection Line Animation */
+        .connection-line {
+            stroke: crimson;
+            stroke-width: 2;
+            stroke-dasharray: 10;
+            animation: dash 20s linear infinite;
+        }
+
+        @keyframes dash {
+            to {
+                stroke-dashoffset: 1000;
+            }
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 40px 0;
+            border-top: 1px solid rgba(220, 20, 60, 0.2);
+            margin-top: 50px;
+        }
+
+        .light-theme .footer {
+            border-top: 1px solid rgba(128, 0, 0, 0.2);
+        }
+
+        .footer-text {
+            opacity: 0.7;
+            font-family: 'Raleway', sans-serif;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .about-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .name {
+                font-size: 2rem;
+            }
+            
+            .section-title {
+                font-size: 2rem;
+            }
+            
+            .header {
+                padding: 50px 0 30px;
+            }
+            
+            .toggle-sign {
+                right: 60px;
+            }
+            
+            .toggle-text {
+                font-size: 0.8rem;
+            }
+            
+            .frequency-visualizer {
+                left: 10px;
+                top: 10px;
+                width: 120px;
+                height: 50px;
+            }
+            
+            .menu-content {
+                min-width: 280px;
+            }
+            
+            .song-btn {
+                font-size: 0.8rem;
+                padding: 8px 10px;
+            }
+            
+            .location-info {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .map-container {
+                height: 300px;
+            }
+            
+            .visitor-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .visitor-info {
+                grid-template-columns: 1fr;
+                gap: 5px;
+            }
+            
+            .visitor-distance {
+                text-align: left;
+            }
+            
+            .gallery-grid {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+                gap: 15px;
+            }
+            
+            /* ADDED FOR MOBILE SCROLLING */
+            .gallery-body {
+                padding: 15px;
+            }
+            
+            .gallery-content {
+                width: 98%;
+                max-height: 95vh;
+            }
+        }
+        
+        /* ADDED FOR SMALLER MOBILE DEVICES */
+        @media (max-width: 480px) {
+            .gallery-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 10px;
+            }
+            
+            .gallery-body {
+                padding: 10px;
+            }
+            
+            .gallery-header {
+                padding: 10px 15px;
+            }
+            
+            .gallery-title {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+<body class="dark-theme">
+    <!-- Frequency Visualizer -->
+    <div class="frequency-visualizer" id="frequencyVisualizer">
+        <div class="visualizer-bars" id="visualizerBars"></div>
+    </div>
+    
+    <!-- Image Gallery Pop-up Button -->
+    <div class="gallery-popup-button" id="galleryPopupButton">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFFFFF'%3E%3Cpath d='M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z'/%3E%3C/svg%3E" alt="Gallery">
+    </div>
+    
+    <!-- Gallery Modal -->
+    <div class="gallery-modal" id="galleryModal">
+        <div class="gallery-content">
+            <div class="gallery-header">
+                <h2 class="gallery-title">📸 My Favorite Anime Gallery 📸</h2>
+                <button class="close-gallery-btn" id="closeGalleryModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="gallery-body">
+                <div class="gallery-grid">
+                    <div class="gallery-item">
+                        <img src="1.png" alt="Image 1" class="gallery-img">
+                        <div class="gallery-overlay">
+                            <h3 class="gallery-item-title">Image 1</h3>
+                            <p class="gallery-item-description">...</p>
+                        </div>
+                    </div>
+                    <div class="gallery-item">
+                        <img src="2.png" alt="Image 2" class="gallery-img">
+                        <div class="gallery-overlay">
+                            <h3 class="gallery-item-title">Image 2</h3>
+                            <p class="gallery-item-description">...</p>
+                        </div>
+                    </div>
+                    <div class="gallery-item">
+                        <img src="3.png" alt="Image 3" class="gallery-img">
+                        <div class="gallery-overlay">
+                            <h3 class="gallery-item-title">Image 3</h3>
+                            <p class="gallery-item-description">...</p>
+                        </div>
+                    </div>
+                    <div class="gallery-item">
+                        <img src="4.png" alt="Image 4" class="gallery-img">
+                        <div class="gallery-overlay">
+                            <h3 class="gallery-item-title">Image 4</h3>
+                            <p class="gallery-item-description">...</p>
+                        </div>
+                    </div>
+                    <div class="gallery-item">
+                        <img src="5.png" alt="Image 5" class="gallery-img">
+                        <div class="gallery-overlay">
+                            <h3 class="gallery-item-title">Image 5</h3>
+                            <p class="gallery-item-description">...</p>
+                        </div>
+                    </div>
+                    <div class="gallery-item">
+                        <img src="6.png" alt="Image 6" class="gallery-img">
+                        <div class="gallery-overlay">
+                            <h3 class="gallery-item-title">Image 6</h3>
+                            <p class="gallery-item-description">...</p>
+                        </div>
+                    </div>
+                    <div class="gallery-item">
+                        <img src="7.png" alt="Image 7" class="gallery-img">
+                        <div class="gallery-overlay">
+                            <h3 class="gallery-item-title">Image 7</h3>
+                            <p class="gallery-item-description">...</p>
+                        </div>
+                    </div>
+                    <div class="gallery-item">
+                        <img src="8.png" alt="Image 8" class="gallery-img">
+                        <div class="gallery-overlay">
+                            <h3 class="gallery-item-title">Image 8</h3>
+                            <p class="gallery-item-description">...</p>
+                        </div>
+                    </div>
+                    <div class="gallery-item">
+                        <img src="9.png" alt="Image 9" class="gallery-img">
+                        <div class="gallery-overlay">
+                            <h3 class="gallery-item-title">Image 9</h3>
+                            <p class="gallery-item-description">...</p>
+                        </div>
+                    </div>
+                    <div class="gallery-item">
+                        <img src="10.png" alt="Image 10" class="gallery-img">
+                        <div class="gallery-overlay">
+                            <h3 class="gallery-item-title">Image 10</h3>
+                            <p class="gallery-item-description">...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Particle Canvas -->
+    <canvas id="canvas"></canvas>
+    
+    <!-- Aesthetic Toggle Sign -->
+    <div class="toggle-sign" id="toggleSign">
+        <span class="toggle-text">Click Me!</span>
+        <span class="toggle-arrow">➤</span>
+    </div>
+    
+    <!-- Burger Menu -->
+    <div class="burger-menu">
+        <div class="burger-icon" id="burgerIcon">
+            <div class="burger-line"></div>
+            <div class="burger-line"></div>
+            <div class="burger-line"></div>
+        </div>
+        <div class="menu-content" id="menuContent">
+            <div class="menu-title">CONTROLS</div>
+            <div class="menu-item">
+                <button class="menu-btn pause-resume-btn" id="toggleMovement">
+                    <i class="fas fa-pause icon"></i>
+                    <span>Pause Animation</span>
+                </button>
+            </div>
+            <div class="menu-item">
+                <button class="menu-btn" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                    <span>Switch to Light</span>
+                </button>
+            </div>
+            
+            <!-- Visitor History Button -->
+            <div class="menu-item">
+                <button class="menu-btn" id="visitorHistoryBtn">
+                    <i class="fas fa-users"></i>
+                    <span>Visitor History</span>
+                </button>
+            </div>
+            
+            <!-- Music Player -->
+            <div class="music-player">
+                <div class="music-title">FAVORITE SONGS</div>
+                <div class="song-list">
+                    <button class="song-btn" data-song="beat it.mp3">Beat It</button>
+                    <button class="song-btn" data-song="marilag.mp3">Marilag</button>
+                    <button class="song-btn" data-song="sining.mp3">Sining</button>
+                    <button class="song-btn" data-song="wet the bed.mp3">Wet The Bed</button>
+                    <button class="song-btn" data-song="star boi.mp3">Star Boy</button>
+                    <button class="song-btn" data-song="Replay.mp3">Replay</button>
+                    <button class="song-btn" data-song="heart attack.mp3">Heart Attack - Demi Lovato</button>
+                    <button class="song-btn" data-song=" thousand miles.mp3">A Thousand Miles - Vanessa Carlton</button>
+                    <button class="song-btn" data-song="one thing.mp3">One Thing - One Direction</button>
+                </div>
+                <div class="audio-controls">
+                    <input type="range" min="0" max="1" step="0.1" value="0.5" class="volume-slider" id="volumeSlider">
+                    <div class="music-controls">
+                        <button class="music-control-btn" id="pauseMusic" title="Pause">
+                            <i class="fas fa-pause"></i>
+                        </button>
+                        <button class="music-control-btn" id="resumeMusic" title="Resume">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <button class="music-control-btn" id="stopMusic" title="Stop">
+                            <i class="fas fa-stop"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Visitor History Modal -->
+    <div class="visitor-modal" id="visitorModal">
+        <div class="visitor-content">
+            <div class="visitor-header">
+                <h2 class="visitor-title">Visitor History</h2>
+                <button class="close-btn" id="closeVisitorModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="visitor-stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalVisitors">0</div>
+                    <div class="stat-label">Total Visitors</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="todayVisitors">0</div>
+                    <div class="stat-label">Today</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="closestVisitor">-</div>
+                    <div class="stat-label">Closest</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="furthestVisitor">-</div>
+                    <div class="stat-label">Furthest</div>
+                </div>
+            </div>
+            
+            <div class="visitor-list" id="visitorList">
+                <div class="no-visitors">
+                    <i class="fas fa-users fa-3x" style="margin-bottom: 15px; opacity: 0.5;"></i>
+                    <p>No visitor history yet</p>
+                    <p style="font-size: 0.8rem; margin-top: 5px;">Visitor data will appear here when people visit your site</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Website Content -->
+    <div class="content">
+        <div class="container">
+            <!-- Header Section -->
+            <header class="header">
+                <div class="profile-img">
+                    <img src="jhonder.jpg" alt="Jhonder Tayam">
+                </div>
+                <h1 class="name">Jhonder Tayam</h1>
+                <p class="title">2nd Year College Student | BSCS</p>
+                <div class="social-links">
+                    <a href="https://github.com/TayamJhonder" target="_blank" class="social-link"><i class="fab fa-github"></i></a>
+                    <a href="https://www.facebook.com/share/1ARxpT7qtw/" target="_blank" class="social-link"><i class="fab fa-facebook-f"></i></a>
+                    <a href="https://www.instagram.com/jhonder_tayam?igsh=MTM4dDlpajNiYTY5Yg==" target="_blank" class="social-link"><i class="fab fa-instagram"></i></a>
+                    <a href="https://www.linkedin.com/in/tayam-tayam-a2a708392" target="_blank" class="social-link"><i class="fab fa-linkedin-in"></i></a>
+                </div>
+            </header>
+
+            <!-- Personal Information Section -->
+            <section class="section" id="personal">
+                <h2 class="section-title">Personal Information</h2>
+                <div class="card-box">
+                    <h3 class="card-title">About Me</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">Full Name:</span>
+                            <span class="info-value">Jhonder Tayam</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Education:</span>
+                            <span class="info-value">2nd Year College</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Institution:</span>
+                            <span class="info-value">CCDI Computer Communication Development Institute</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Location:</span>
+                            <span class="info-value">Sorsogon City</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Course:</span>
+                            <span class="info-value">Bachelor of Science in Computer Science (BSCS)</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Height:</span>
+                            <span class="info-value">5'7"</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Weight:</span>
+                            <span class="info-value">54 kg</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-box">
+                    <h3 class="card-title">Favorites</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">Colors:</span>
+                            <span class="info-value">Crimson, Floral, Maroon</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Favorite Songs:</span>
+                            <div class="info-value">
+                                <ul class="favorites-list">
+                                    <li>Marilag</li>
+                                    <li>Sining</li>
+                                    <li>Beat It</li>
+                                    <li>Star Boy</li>
+                                    <li>Replay</li>
+                                    <li>Wet The Bed</li>
+                                    <li>Heart Attack - Demi Lovato</li>
+                                    <li>A Thousand Miles - Vanessa Carlton</li>
+                                    <li>One Thing - One Direction</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- About Section -->
+            <section class="section" id="about">
+                <h2 class="section-title">About Me</h2>
+                <div class="about-content">
+                    <div class="about-text">
+                        <p>Hello! I'm Jhonder Tayam, a Humble 2nd year Computer Science student at CCDI Computer Communication Development Institute in Sorsogon City. I'm dedicated to learning and mastering the art of programming and software development.</p>
+                        <p>When I'm not studying or coding, you can find me listening to my favorite songs like Marilag, Sining, Beat It, Star Boy, Replay, Heart Attack, A Thousand Miles, and One Thing, or exploring new technologies and programming languages.</p>
+                        <div class="skills">
+                            <span class="skill">HTML/CSS</span>
+                            <span class="skill">JavaScript</span>
+                            <span class="skill">Python</span>
+                            <span class="skill">Database Management</span>
+                            <span class="skill">C++</span>
+                            <span class="skill">C#</span>
+                        </div>
+                    </div>
+                    <div class="about-text">
+                        <h3 style="margin-bottom: 15px; color: crimson; font-family: 'Montserrat', sans-serif;">My Journey</h3>
+                        <p>As a BSCS student, I'm developing a strong foundation in computer science principles, algorithms, data structures, and software engineering practices. I'm particularly interested in web development and creating user-friendly applications.</p>
+                        <p style="margin-top: 15px;">I believe in continuous learning and staying updated with the latest technologies to build innovative solutions that can make a positive impact.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Projects Section -->
+            <section class="section" id="projects">
+                <h2 class="section-title">My Projects</h2>
+                <div class="projects-grid">
+                    <div class="project-card">
+                        <h3 class="project-title">Student Management System</h3>
+                        <p class="project-description">A comprehensive system for managing student records, grades, and academic information. Built with Java and MySQL database for efficient data handling.</p>
+                    </div>
+                    <div class="project-card">
+                        <h3 class="project-title">Personal Portfolio Website</h3>
+                        <p class="project-description">A responsive portfolio website showcasing my skills, projects, and personal information. Developed using HTML, CSS, and JavaScript with interactive elements.</p>
+                    </div>
+                    <div class="project-card">
+                        <h3 class="project-title">E-Commerce Platform</h3>
+                        <p class="project-description">A full-stack e-commerce solution with user authentication, product catalog, and shopping cart functionality. Created using Python and Django framework.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Contact Section -->
+            <section class="section" id="contact">
+                <h2 class="section-title">Get In Touch</h2>
+                <div class="contact-content">
+                    <p>I'm always interested in new learning opportunities and collaborations. Whether you have a project idea or just want to connect, feel free to reach out!</p>
+                    <form class="contact-form">
+                        <input type="text" class="form-input" placeholder="Your Name" required>
+                        <input type="email" class="form-input" placeholder="Your Email" required>
+                        <textarea class="form-input" placeholder="Your Message" rows="5" required></textarea>
+                        <button type="submit" class="submit-btn">Send Message</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Location Map Section -->
+            <section class="location-section" id="location">
+                <h2 class="section-title">Live Location Tracker</h2>
+                
+                <div class="location-info">
+                    <div class="location-card">
+                        <h3 class="location-title">My Location</h3>
+                        <div class="location-details">
+                            <p><strong>Current Location:</strong> <span id="myLocation">Sorsogon City, Philippines</span></p>
+                            <p><strong>Coordinates:</strong> <span id="myCoordinates">12.9737° N, 124.0012° E</span></p>
+                            <p><strong>Status:</strong> <span id="myStatus" style="color: #4CAF50;">● Online</span></p>
+                        </div>
+                    </div>
+                    
+                    <div class="location-card">
+                        <h3 class="location-title">Visitor's Location</h3>
+                        <div class="location-details">
+                            <p><strong>Your Location:</strong> <span id="visitorLocation">Detecting...</span></p>
+                            <p><strong>Coordinates:</strong> <span id="visitorCoordinates">-</span></p>
+                            <div class="distance-info" id="distanceInfo">
+                                <strong>Distance from me:</strong> <span id="distance">Calculating...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="map-container" id="mapContainer">
+                    <div class="map-overlay" id="mapOverlay">
+                        <div class="loading-spinner"></div>
+                    </div>
+                    <div id="map" style="height: 100%; width: 100%;"></div>
+                </div>
+            </section>
+
+            <!-- Footer -->
+            <footer class="footer">
+                <p class="footer-text">&copy; 2025 Jhonder Tayam. All rights reserved.</p>
+                <p class="footer-text">CCDI Computer Communication Development Institute Sorsogon City</p>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Audio Element -->
+    <audio id="backgroundMusic" preload="auto"></audio>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const themeToggle = document.getElementById('themeToggle');
+        const toggleMovementBtn = document.getElementById('toggleMovement');
+        const burgerIcon = document.getElementById('burgerIcon');
+        const menuContent = document.getElementById('menuContent');
+        const toggleSign = document.getElementById('toggleSign');
+        const body = document.body;
+        
+        // Music elements
+        const backgroundMusic = document.getElementById('backgroundMusic');
+        const songButtons = document.querySelectorAll('.song-btn');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const pauseMusicBtn = document.getElementById('pauseMusic');
+        const resumeMusicBtn = document.getElementById('resumeMusic');
+        const stopMusicBtn = document.getElementById('stopMusic');
+        
+        // Frequency visualizer elements
+        const frequencyVisualizer = document.getElementById('frequencyVisualizer');
+        const visualizerBars = document.getElementById('visualizerBars');
+        
+        // Gallery elements
+        const galleryPopupButton = document.getElementById('galleryPopupButton');
+        const galleryModal = document.getElementById('galleryModal');
+        const closeGalleryModal = document.getElementById('closeGalleryModal');
+        
+        // Location elements
+        const myLocation = document.getElementById('myLocation');
+        const myCoordinates = document.getElementById('myCoordinates');
+        const myStatus = document.getElementById('myStatus');
+        const visitorLocation = document.getElementById('visitorLocation');
+        const visitorCoordinates = document.getElementById('visitorCoordinates');
+        const distance = document.getElementById('distance');
+        const distanceInfo = document.getElementById('distanceInfo');
+        const mapContainer = document.getElementById('mapContainer');
+        const mapOverlay = document.getElementById('mapOverlay');
+        
+        // Visitor History elements
+        const visitorHistoryBtn = document.getElementById('visitorHistoryBtn');
+        const visitorModal = document.getElementById('visitorModal');
+        const closeVisitorModal = document.getElementById('closeVisitorModal');
+        const totalVisitors = document.getElementById('totalVisitors');
+        const todayVisitors = document.getElementById('todayVisitors');
+        const closestVisitor = document.getElementById('closestVisitor');
+        const furthestVisitor = document.getElementById('furthestVisitor');
+        const visitorList = document.getElementById('visitorList');
+        
+        // Audio context for frequency analysis
+        let audioContext, analyser, source;
+        let frequencyDataArray;
+        let visualizerBarElements = [];
+        const barCount = 16;
+        
+        // Map variables
+        let map, myMarker, visitorMarker, connectionLine;
+        let myLatLng = { lat: 12.9737, lng: 124.0012 }; // Sorsogon City coordinates
+        let visitorLatLng = null;
+        
+        // Visitor history storage
+        let visitors = JSON.parse(localStorage.getItem('portfolioVisitors')) || [];
+        
+        // Theme state
+        let isDarkTheme = true;
+        let isMenuOpen = false;
+        
+        // Set initial canvas size
+        function setCanvasSize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        
+        setCanvasSize();
+        
+        // Particle system variables
+        let particles = [];
+        const particleCount = 3000;
+        let mouse = { x: canvas.width / 2, y: canvas.height / 2, radius: 100 };
+        
+        // Movement control
+        let movementEnabled = true;
+        
+        // Color palettes for themes
+        const darkThemeColors = [
+            'crimson', '#dc143c', '#b22222', '#8b0000',
+            'maroon', '#800000', '#5d0000', '#3a0000',
+            '#ff6b6b', '#ff8e8e', '#ff5252', '#ff1744'
+        ];
+        
+        const lightThemeColors = [
+            'maroon', '#800000', '#5d0000', '#3a0000',
+            'crimson', '#dc143c', '#b22222', '#8b0000',
+            '#b71c1c', '#c62828', '#d32f2f', '#e53935'
+        ];
+        
+        // Get current color palette based on theme
+        function getCurrentColors() {
+            return isDarkTheme ? darkThemeColors : lightThemeColors;
+        }
+        
+        // Device detection for particle size adjustment
+        function isDesktopDevice() {
+            return window.innerWidth >= 768; // Consider devices with width >= 768px as desktop
+        }
+        
+        // Initialize frequency visualizer
+        function initFrequencyVisualizer() {
+            visualizerBars.innerHTML = '';
+            visualizerBarElements = [];
+            
+            for (let i = 0; i < barCount; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'visualizer-bar';
+                bar.style.height = '3px';
+                visualizerBars.appendChild(bar);
+                visualizerBarElements.push(bar);
+            }
+        }
+        
+        // Initialize audio analysis
+        function initAudioAnalysis() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                analyser.smoothingTimeConstant = 0.8;
+                
+                source = audioContext.createMediaElementSource(backgroundMusic);
+                source.connect(analyser);
+                analyser.connect(audioContext.destination);
+                
+                frequencyDataArray = new Uint8Array(analyser.frequencyBinCount);
+            }
+        }
+        
+        // Update frequency visualizer - FIXED ANIMATION
+        function updateFrequencyVisualizer() {
+            if (!analyser || backgroundMusic.paused) {
+                // If music is paused, reset bars to minimum height
+                for (let i = 0; i < visualizerBarElements.length; i++) {
+                    visualizerBarElements[i].style.height = '3px';
+                }
+                
+                // Continue animation loop even when paused
+                requestAnimationFrame(updateFrequencyVisualizer);
+                return;
+            }
+            
+            analyser.getByteFrequencyData(frequencyDataArray);
+            
+            for (let i = 0; i < visualizerBarElements.length; i++) {
+                const dataIndex = Math.floor((i / visualizerBarElements.length) * frequencyDataArray.length * 0.7);
+                const barHeight = 3 + (frequencyDataArray[dataIndex] / 255) * 50;
+                visualizerBarElements[i].style.height = `${barHeight}px`;
+            }
+            
+            requestAnimationFrame(updateFrequencyVisualizer);
+        }
+        
+        // Initialize Map with FIXED tile layer
+        function initMap() {
+            // Show loading animation
+            mapOverlay.classList.remove('hidden');
+            
+            // Initialize the map with fade-in effect
+            setTimeout(() => {
+                map = L.map('map', {
+                    zoomControl: true,
+                    scrollWheelZoom: true,
+                    dragging: true
+                }).setView([myLatLng.lat, myLatLng.lng], 13);
+                
+                // Add tile layer with multiple fallback options
+                const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors',
+                    maxZoom: 19
+                });
+                
+                const cartoLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                    attribution: '© OpenStreetMap, © CartoDB',
+                    maxZoom: 19
+                });
+                
+                // Try to add the first layer, if it fails, try the second
+                osmLayer.addTo(map);
+                
+                // Test if tiles are loading
+                osmLayer.on('load', function() {
+                    console.log('OpenStreetMap tiles loaded successfully');
+                });
+                
+                osmLayer.on('tileerror', function() {
+                    console.log('OpenStreetMap tiles failed, trying CartoDB...');
+                    map.removeLayer(osmLayer);
+                    cartoLayer.addTo(map);
+                });
+                
+                // Add animated my location marker
+                const myIcon = L.divIcon({
+                    className: 'pulse-marker',
+                    html: '<div style="width: 20px; height: 20px; border-radius: 50%; background: crimson; border: 3px solid white;"></div>',
+                    iconSize: [20, 20],
+                    iconAnchor: [10, 10]
+                });
+                
+                myMarker = L.marker([myLatLng.lat, myLatLng.lng], { icon: myIcon })
+                    .addTo(map)
+                    .bindPopup('<b>Jhonder Tayam</b><br>Sorsogon City, Philippines')
+                    .openPopup();
+                
+                // Add bounce animation to marker
+                setTimeout(() => {
+                    if (myMarker._icon) {
+                        myMarker._icon.style.transition = 'transform 0.3s ease';
+                        myMarker._icon.style.transform = 'scale(1.2)';
+                        setTimeout(() => {
+                            myMarker._icon.style.transform = 'scale(1)';
+                        }, 300);
+                    }
+                }, 500);
+                
+                // Hide loading overlay and show map with animation
+                setTimeout(() => {
+                    mapOverlay.classList.add('hidden');
+                    mapContainer.classList.add('loaded');
+                }, 1500);
+                
+            }, 500);
+        }
+        
+        // Get visitor's location with animations
+        function getVisitorLocation() {
+            // Add updating animation to distance info
+            distanceInfo.classList.add('updating');
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        visitorLatLng = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        };
+                        
+                        // Update visitor location info with animation
+                        animateTextUpdate(visitorCoordinates, `${visitorLatLng.lat.toFixed(4)}° N, ${visitorLatLng.lng.toFixed(4)}° E`);
+                        
+                        // Get location name using reverse geocoding
+                        getLocationName(visitorLatLng.lat, visitorLatLng.lng, 'visitor');
+                        
+                        // Add animated visitor marker
+                        addVisitorMarker();
+                        
+                        // Calculate distance
+                        const calculatedDistance = calculateDistance();
+                        
+                        // Save visitor data
+                        saveVisitorData(calculatedDistance);
+                        
+                        // Remove updating animation
+                        distanceInfo.classList.remove('updating');
+                    },
+                    function(error) {
+                        console.error('Error getting visitor location:', error);
+                        animateTextUpdate(visitorLocation, 'Location access denied');
+                        visitorCoordinates.textContent = 'Not available';
+                        distance.textContent = 'Cannot calculate distance';
+                        distanceInfo.classList.remove('updating');
+                    }
+                );
+            } else {
+                animateTextUpdate(visitorLocation, 'Geolocation not supported');
+                visitorCoordinates.textContent = 'Not available';
+                distance.textContent = 'Cannot calculate distance';
+                distanceInfo.classList.remove('updating');
+            }
+        }
+        
+        // Save visitor data to localStorage
+        function saveVisitorData(distanceKm) {
+            const now = new Date();
+            const visitorData = {
+                id: Date.now(),
+                location: visitorLocation.textContent,
+                coordinates: visitorLatLng,
+                distance: distanceKm,
+                timestamp: now.toISOString(),
+                date: now.toLocaleDateString('en-PH', { 
+                    weekday: 'long', 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric' 
+                }),
+                time: now.toLocaleTimeString('en-PH', { 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                })
+            };
+            
+            // Add to visitors array
+            visitors.unshift(visitorData);
+            
+            // Keep only last 50 visitors to prevent storage issues
+            if (visitors.length > 50) {
+                visitors = visitors.slice(0, 50);
+            }
+            
+            // Save to localStorage
+            localStorage.setItem('portfolioVisitors', JSON.stringify(visitors));
+            
+            // Update visitor stats
+            updateVisitorStats();
+        }
+        
+        // Update visitor statistics
+        function updateVisitorStats() {
+            const total = visitors.length;
+            const today = new Date().toDateString();
+            const todayCount = visitors.filter(v => new Date(v.timestamp).toDateString() === today).length;
+            
+            // Find closest and furthest visitors
+            let closest = null;
+            let furthest = null;
+            
+            visitors.forEach(visitor => {
+                if (visitor.distance !== null) {
+                    if (closest === null || visitor.distance < closest.distance) {
+                        closest = visitor;
+                    }
+                    if (furthest === null || visitor.distance > furthest.distance) {
+                        furthest = visitor;
+                    }
+                }
+            });
+            
+            // Update stats display
+            totalVisitors.textContent = total;
+            todayVisitors.textContent = todayCount;
+            closestVisitor.textContent = closest ? `${closest.distance.toFixed(1)} km` : '-';
+            furthestVisitor.textContent = furthest ? `${furthest.distance.toFixed(1)} km` : '-';
+            
+            // Update visitor list
+            updateVisitorList();
+        }
+        
+        // Update visitor list display
+        function updateVisitorList() {
+            if (visitors.length === 0) {
+                visitorList.innerHTML = `
+                    <div class="no-visitors">
+                        <i class="fas fa-users fa-3x" style="margin-bottom: 15px; opacity: 0.5;"></i>
+                        <p>No visitor history yet</p>
+                        <p style="font-size: 0.8rem; margin-top: 5px;">Visitor data will appear here when people visit your site</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            visitorList.innerHTML = visitors.map(visitor => `
+                <div class="visitor-item">
+                    <div class="visitor-info">
+                        <div class="visitor-details">
+                            <h4>${visitor.location}</h4>
+                            <p><i class="fas fa-map-marker-alt"></i> ${visitor.coordinates.lat.toFixed(4)}° N, ${visitor.coordinates.lng.toFixed(4)}° E</p>
+                            <p><i class="fas fa-calendar"></i> ${visitor.date}</p>
+                            <p><i class="fas fa-clock"></i> ${visitor.time}</p>
+                        </div>
+                        <div class="visitor-distance">
+                            <div class="distance-badge">${visitor.distance.toFixed(1)} km</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Show visitor history modal
+        function showVisitorHistory() {
+            updateVisitorStats();
+            visitorModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        // Hide visitor history modal
+        function hideVisitorHistory() {
+            visitorModal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+        
+        // Add animated visitor marker
+        function addVisitorMarker() {
+            if (visitorMarker) {
+                map.removeLayer(visitorMarker);
+            }
+            
+            const visitorIcon = L.divIcon({
+                className: 'visitor-pulse-marker',
+                html: '<div style="width: 20px; height: 20px; border-radius: 50%; background: #4CAF50; border: 3px solid white;"></div>',
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+            });
+            
+            visitorMarker = L.marker([visitorLatLng.lat, visitorLatLng.lng], { icon: visitorIcon })
+                .addTo(map)
+                .bindPopup('<b>Your Location</b>');
+            
+            // Add bounce animation to visitor marker
+            setTimeout(() => {
+                if (visitorMarker._icon) {
+                    visitorMarker._icon.style.transition = 'transform 0.3s ease';
+                    visitorMarker._icon.style.transform = 'scale(1.2)';
+                    setTimeout(() => {
+                        visitorMarker._icon.style.transform = 'scale(1)';
+                    }, 300);
+                }
+            }, 500);
+            
+            // Add connection line between markers
+            addConnectionLine();
+            
+            // Fit map to show both markers with smooth animation
+            const group = new L.featureGroup([myMarker, visitorMarker]);
+            map.flyToBounds(group.getBounds().pad(0.1), { duration: 1.5 });
+        }
+        
+        // Add animated connection line
+        function addConnectionLine() {
+            if (connectionLine) {
+                map.removeLayer(connectionLine);
+            }
+            
+            const latlngs = [
+                [myLatLng.lat, myLatLng.lng],
+                [visitorLatLng.lat, visitorLatLng.lng]
+            ];
+            
+            connectionLine = L.polyline(latlngs, {
+                color: 'crimson',
+                weight: 2,
+                opacity: 0.7,
+                dashArray: '10, 10',
+                className: 'connection-line'
+            }).addTo(map);
+        }
+        
+        // Animate text updates
+        function animateTextUpdate(element, newText) {
+            element.style.opacity = '0';
+            element.style.transform = 'translateY(-10px)';
+            
+            setTimeout(() => {
+                element.textContent = newText;
+                element.style.opacity = '1';
+                element.style.transform = 'translateY(0)';
+                element.style.transition = 'all 0.3s ease';
+            }, 150);
+        }
+        
+        // Get location name from coordinates
+        function getLocationName(lat, lng, type) {
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10&addressdetails=1`)
+                .then(response => response.json())
+                .then(data => {
+                    let locationName = 'Unknown Location';
+                    if (data.address) {
+                        const address = data.address;
+                        if (address.city) {
+                            locationName = address.city;
+                        } else if (address.town) {
+                            locationName = address.town;
+                        } else if (address.village) {
+                            locationName = address.village;
+                        } else if (address.county) {
+                            locationName = address.county;
+                        }
+                        
+                        if (address.county) {
+                            locationName += `, ${address.county}`;
+                        }
+                    }
+                    
+                    if (type === 'visitor') {
+                        animateTextUpdate(visitorLocation, locationName);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error getting location name:', error);
+                    if (type === 'visitor') {
+                        animateTextUpdate(visitorLocation, 'Unknown Location');
+                    }
+                });
+        }
+        
+        // Calculate distance between two points using Haversine formula
+        function calculateDistance() {
+            if (!visitorLatLng) return null;
+            
+            const R = 6371; // Earth's radius in kilometers
+            const dLat = (visitorLatLng.lat - myLatLng.lat) * Math.PI / 180;
+            const dLng = (visitorLatLng.lng - myLatLng.lng) * Math.PI / 180;
+            const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(myLatLng.lat * Math.PI / 180) * Math.cos(visitorLatLng.lat * Math.PI / 180) *
+                Math.sin(dLng/2) * Math.sin(dLng/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            const distanceKm = R * c;
+            
+            let distanceText;
+            if (distanceKm < 1) {
+                distanceText = `${Math.round(distanceKm * 1000)} meters away`;
+            } else {
+                distanceText = `${distanceKm.toFixed(1)} km away`;
+            }
+            
+            animateTextUpdate(distance, distanceText);
+            return distanceKm;
+        }
+        
+        // Burger menu functionality
+        burgerIcon.addEventListener('click', function(e) {
+            e.stopPropagation();
+            isMenuOpen = !isMenuOpen;
+            burgerIcon.classList.toggle('active', isMenuOpen);
+            menuContent.classList.toggle('active', isMenuOpen);
+            
+            // Hide toggle sign after first interaction
+            toggleSign.style.display = 'none';
+        });
+        
+        // Close menu when clicking outside
+        document.addEventListener('click', function() {
+            if (isMenuOpen) {
+                isMenuOpen = false;
+                burgerIcon.classList.remove('active');
+                menuContent.classList.remove('active');
+            }
+        });
+        
+        // Prevent menu from closing when clicking inside
+        menuContent.addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+        
+        // Theme toggle functionality
+        themeToggle.addEventListener('click', function() {
+            isDarkTheme = !isDarkTheme;
+            
+            if (isDarkTheme) {
+                body.classList.remove('light-theme');
+                body.classList.add('dark-theme');
+                this.innerHTML = '<i class="fas fa-moon"></i><span>Switch to Light</span>';
+            } else {
+                body.classList.remove('dark-theme');
+                body.classList.add('light-theme');
+                this.innerHTML = '<i class="fas fa-sun"></i><span>Switch to Dark</span>';
+            }
+            
+            // Update particle colors when theme changes
+            updateParticleColors();
+        });
+        
+        // Pause/resume functionality with animation
+        toggleMovementBtn.addEventListener('click', function() {
+            movementEnabled = !movementEnabled;
+            
+            // Remove any existing animation classes
+            this.classList.remove('paused', 'resumed');
+            
+            // Add animation class based on state
+            if (movementEnabled) {
+                this.classList.add('resumed');
+                this.innerHTML = '<i class="fas fa-pause icon"></i><span>Pause Animation</span>';
+            } else {
+                this.classList.add('paused');
+                this.innerHTML = '<i class="fas fa-play icon"></i><span>Resume Animation</span>';
+            }
+            
+            // Remove animation class after animation completes
+            setTimeout(() => {
+                this.classList.remove('paused', 'resumed');
+            }, 300);
+        });
+        
+        // Music functionality
+        songButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const song = this.getAttribute('data-song');
+                
+                // Remove playing class from all buttons
+                songButtons.forEach(btn => btn.classList.remove('playing'));
+                
+                // Add playing class to current button
+                this.classList.add('playing');
+                
+                // Show frequency visualizer
+                frequencyVisualizer.style.display = 'block';
+                
+                // Play the selected song
+                backgroundMusic.src = song;
+                backgroundMusic.play();
+                
+                // Initialize audio analysis and start visualizer
+                initAudioAnalysis();
+                updateFrequencyVisualizer();
+            });
+        });
+        
+        // Volume control
+        volumeSlider.addEventListener('input', function() {
+            backgroundMusic.volume = this.value;
+        });
+        
+        // Pause music
+        pauseMusicBtn.addEventListener('click', function() {
+            backgroundMusic.pause();
+        });
+        
+        // Resume music
+        resumeMusicBtn.addEventListener('click', function() {
+            backgroundMusic.play();
+        });
+        
+        // Stop music
+        stopMusicBtn.addEventListener('click', function() {
+            backgroundMusic.pause();
+            backgroundMusic.currentTime = 0;
+            
+            // Remove playing class from all buttons
+            songButtons.forEach(btn => btn.classList.remove('playing'));
+            
+            // Hide frequency visualizer
+            frequencyVisualizer.style.display = 'none';
+        });
+        
+        // Gallery functionality
+        galleryPopupButton.addEventListener('click', function() {
+            galleryModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        
+        closeGalleryModal.addEventListener('click', function() {
+            galleryModal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        });
+        
+        // Close gallery modal when clicking outside
+        galleryModal.addEventListener('click', function(e) {
+            if (e.target === galleryModal) {
+                galleryModal.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }
+        });
+        
+        // Visitor history functionality
+        visitorHistoryBtn.addEventListener('click', function() {
+            hideVisitorHistory();
+            setTimeout(() => {
+                showVisitorHistory();
+            }, 300);
+        });
+        
+        closeVisitorModal.addEventListener('click', hideVisitorHistory);
+        
+        // Close modal when clicking outside
+        visitorModal.addEventListener('click', function(e) {
+            if (e.target === visitorModal) {
+                hideVisitorHistory();
+            }
+        });
+        
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                if (visitorModal.classList.contains('active')) {
+                    hideVisitorHistory();
+                }
+                if (galleryModal.classList.contains('active')) {
+                    galleryModal.classList.remove('active');
+                    document.body.style.overflow = 'auto';
+                }
+            }
+        });
+        
+        // Update particle colors based on current theme
+        function updateParticleColors() {
+            const colors = getCurrentColors();
+            particles.forEach(particle => {
+                particle.color = colors[Math.floor(Math.random() * colors.length)];
+            });
+        }
+        
+        // Track mouse movement
+        window.addEventListener("mousemove", e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+        
+        window.addEventListener("mouseleave", () => {
+            mouse.x = canvas.width / 2;
+            mouse.y = canvas.height / 2;
+        });
+        
+        // Handle touch events for mobile devices
+        canvas.addEventListener('touchmove', e => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = e.touches[0].clientX - rect.left;
+            mouse.y = e.touches[0].clientY - rect.top;
+        });
+        
+        canvas.addEventListener('touchend', () => {
+            mouse.x = canvas.width / 2;
+            mouse.y = canvas.height / 2;
+        });
+        
+        // Particle class with random movement
+        class Particle {
+            constructor(x, y, color) {
+                // Start at home position
+                this.x = x;
+                this.y = y;
+                
+                // Home position (original position)
+                this.homeX = x;
+                this.homeY = y;
+                
+                // Particle properties - larger size for desktop
+                if (isDesktopDevice()) {
+                    this.size = Math.random() * 4 + 2; // Larger particles for desktop
+                } else {
+                    this.size = Math.random() * 2 + 1; // Normal size for mobile
+                }
+                
+                this.color = color;
+                this.density = Math.random() * 30 + 10;
+                
+                // Random movement properties
+                this.moveX = 0;
+                this.moveY = 0;
+                this.moveSpeed = Math.random() * 0.8 + 0.3;
+                this.moveDuration = 0;
+                this.moveCooldown = 0;
+                this.currentMoveTime = 0;
+                
+                // Set initial random movement
+                this.setRandomMovement();
+            }
+            
+            setRandomMovement() {
+                // Random direction
+                const angle = Math.random() * Math.PI * 2;
+                this.moveX = Math.cos(angle);
+                this.moveY = Math.sin(angle);
+                
+                // Random movement duration (0.5 to 3 seconds)
+                this.moveDuration = Math.random() * 150 + 50;
+                this.currentMoveTime = 0;
+                
+                // Random cooldown before next movement (0 to 2 seconds)
+                this.moveCooldown = Math.random() * 120;
+            }
+            
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.size, this.size);
+            }
+            
+            update() {
+                // Random movement logic (only when movement is enabled)
+                if (movementEnabled) {
+                    if (this.moveCooldown > 0) {
+                        // In cooldown - not moving
+                        this.moveCooldown--;
+                    } else if (this.currentMoveTime < this.moveDuration) {
+                        // Moving in current direction
+                        this.x += this.moveX * this.moveSpeed;
+                        this.y += this.moveY * this.moveSpeed;
+                        this.currentMoveTime++;
+                        
+                        // Bounce off edges
+                        if (this.x < 0 || this.x > canvas.width) this.moveX *= -1;
+                        if (this.y < 0 || this.y > canvas.height) this.moveY *= -1;
+                    } else {
+                        // Movement period ended, start cooldown
+                        this.setRandomMovement();
+                    }
+                }
+                
+                // Mouse interaction (sand dissipation effect) - ALWAYS ACTIVE
+                let dx = mouse.x - this.x;
+                let dy = mouse.y - this.y;
+                let dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < mouse.radius && mouse.x !== undefined) {
+                    let angle = Math.atan2(dy, dx);
+                    let force = -mouse.radius / dist;
+                    let fx = Math.cos(angle) * force * this.density * 0.05;
+                    let fy = Math.sin(angle) * force * this.density * 0.05;
+                    
+                    this.x += fx;
+                    this.y += fy;
+                } else {
+                    // Return to home position when not interacting with mouse
+                    let toHomeX = this.homeX - this.x;
+                    let toHomeY = this.homeY - this.y;
+                    let homeDist = Math.sqrt(toHomeX * toHomeX + toHomeY * toHomeY);
+                    
+                    if (homeDist > 0.5) {
+                        this.x += toHomeX * 0.05;
+                        this.y += toHomeY * 0.05;
+                    }
+                }
+            }
+        }
+        
+        // Generate particles with random distribution
+        function generateParticles() {
+            particles = [];
+            
+            // Use current theme colors
+            const colors = getCurrentColors();
+            
+            for (let i = 0; i < particleCount; i++) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height;
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                
+                particles.push(new Particle(x, y, color));
+            }
+        }
+        
+        // Animation loop
+        function animate() {
+            // Clear with background based on theme
+            if (isDarkTheme) {
+                ctx.fillStyle = 'rgba(10, 10, 10, 0.05)';
+            } else {
+                ctx.fillStyle = 'rgba(240, 240, 240, 0.05)';
+            }
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Update and draw all particles
+            for (let p of particles) {
+                p.update();
+                p.draw();
+            }
+            
+            requestAnimationFrame(animate);
+        }
+        
+        // Handle window resize
+        let resizeTimeout;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                setCanvasSize();
+                generateParticles();
+                
+                // Reset mouse position to center
+                mouse.x = canvas.width / 2;
+                mouse.y = canvas.height / 2;
+            }, 250);
+        });
+        
+        // Initialize and start animation
+        initFrequencyVisualizer();
+        generateParticles();
+        animate();
+        
+        // Initialize map and get visitor location
+        initMap();
+        setTimeout(() => {
+            getVisitorLocation();
+        }, 2000);
+        
+        // Initialize visitor stats
+        updateVisitorStats();
+        
+        // Hide toggle sign after 10 seconds
+        setTimeout(() => {
+            toggleSign.style.display = 'none';
+        }, 10000);
+    </script>
+</body>
+</html>
